@@ -8,6 +8,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.speech.tts.TextToSpeech;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
 import java.util.Locale;
 import androidx.core.app.NotificationCompat;
 
@@ -17,7 +19,11 @@ public final class ReminderReceiver extends BroadcastReceiver {
         String title = intent.getStringExtra("title");
         if (title == null || title.trim().isEmpty()) title = "Dental Study reminder";
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(new NotificationChannel(CHANNEL, "Study reminders", NotificationManager.IMPORTANCE_HIGH));
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel = new NotificationChannel(CHANNEL, "Study reminders", NotificationManager.IMPORTANCE_HIGH);
+            channel.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+            manager.createNotificationChannel(channel);
+        }
         Intent open = new Intent(context, MainActivity.class);
         PendingIntent pending = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL)
@@ -25,7 +31,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
                 .setContentTitle("Dental Study")
                 .setContentText(title)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(title))
-                .setContentIntent(pending).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH);
+                .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)).setContentIntent(pending).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH);
         manager.notify((int) (System.currentTimeMillis() & 0x7fffffff), notification.build());
         final TextToSpeech[] voice = new TextToSpeech[1];
         voice[0] = new TextToSpeech(context.getApplicationContext(), status -> {
