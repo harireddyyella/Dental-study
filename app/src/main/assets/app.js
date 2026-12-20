@@ -25,6 +25,7 @@ const head=(k,t,d)=>'<div class="pagehead"><div class="eyebrow">'+k+'</div><h1>'
 function go(p){page=p;closeModal();if(p==="quiz"&&!quizSet.length)startQuiz();render();window.scrollTo(0,0)}
 function render(){
  document.getElementById("brandmark").innerHTML=tooth;
+ let profileBadge=document.getElementById("profileBadge");if(!profileBadge){profileBadge=document.createElement("button");profileBadge.id="profileBadge";profileBadge.className="profileBadge";let header=document.querySelector("header");header.insertBefore(profileBadge,header.firstChild)}profileBadge.innerHTML='<span class="profileAvatar">'+(state.profileName?esc(state.profileName.charAt(0).toUpperCase()):'D')+'</span><span><strong>'+(state.profileName?esc(state.profileName):'Add profile')+'</strong><small>BDS Year '+state.year+'</small></span>';profileBadge.onclick=profileDialog;
  document.getElementById("yearButton").textContent="BDS Year "+state.year+" ▾";
  const names=[["home","Home"],["plan","Timetable"],["learn","Learn"],["quiz","Practice"],["stats","Progress"]];
  document.getElementById("nav").innerHTML=names.map(([k,n])=>'<button class="'+(page===k?'active':'')+'" onclick="go(\''+k+'\')">'+icon(k)+n+'</button>').join("");
