@@ -32,6 +32,7 @@ function render(){
 }
 function homePage(){
  let slots=state.plans[dateKey()]||[],done=completed(slots),pct=Math.min(100,Math.round(done/state.target*100));
+ if(!state.profileName) state.profileName='';
  return '<section class="hero"><div class="copy"><div class="eyebrow">BDS STUDY COMPANION</div><h1>Study with<br>precision.</h1><p>Your daily dental learning hub.</p><button class="primary" onclick="day=dateKey();go(\'plan\')">Open timetable →</button></div><div class="heroArt">'+art+'</div></section>'+
  '<div class="sectionHead"><div><div class="eyebrow">TODAY</div><h2>Study target</h2></div><button class="iconbtn" onclick="day=dateKey();go(\'plan\')">View plan</button></div>'+
  '<div class="card"><div class="row"><strong>'+done+' / '+state.target+' min</strong><span class="tag">'+pct+'%</span></div><div class="track" style="margin:12px 0"><div class="fill" style="width:'+pct+'%"></div></div><div class="muted">'+(slots.length?'Study time completed today.':'Set your daily target and create study blocks.')+'</div></div>'+
@@ -40,6 +41,8 @@ function homePage(){
 }
 function modal(content){document.getElementById("overlay").innerHTML='<div class="modalbg" onclick="if(event.target===this)closeModal()"><section class="card modal" role="dialog" aria-modal="true">'+content+'</section></div>'}
 function closeModal(){document.getElementById("overlay").innerHTML=""}
+function profileDialog(){modal('<h2>Your profile</h2><p class="muted">Save a name for personalised study reminders.</p><form onsubmit="saveProfile(event)"><label class="field">Profile name<input name="name" maxlength="40" value="'+esc(state.profileName||'')+'" placeholder="Example: Ananya"></label><div style="margin-top:15px"><button class="primary">Save profile</button> <button type="button" class="secondary" onclick="closeModal()">Cancel</button></div></form>')}
+function saveProfile(e){e.preventDefault();state.profileName=String(new FormData(e.target).get('name')).trim();save();closeModal();render()}
 function yearDialog(){modal('<h2>Choose BDS year</h2><div class="stack">'+[1,2,3,4].map(y=>'<button class="option" onclick="setYear('+y+')">BDS Year '+y+(state.year===y?' · Selected':'')+'</button>').join('')+'<button class="secondary" onclick="closeModal()">Cancel</button></div>')}
 function setYear(y){state.year=y;subject=subjects()[0].i;cardIndex=0;save();render();closeModal()}
 function planPage(){
@@ -110,4 +113,5 @@ function statsPage(){
 const oldSetYear=setYear;
 setYear=function(y){quizSet=[];quizIndex=0;answer=null;flipped=false;oldSetYear(y)};
 function backToHome(){if(document.getElementById("overlay").innerHTML){closeModal();return true}if(page!=="home"){go("home");return true}return false}
+const baseRemindersPage=remindersPage; remindersPage=function(){return baseRemindersPage().replace('<div class="card"><form','<div class="card row"><strong>'+(state.profileName?'Student: '+esc(state.profileName):'Set your profile name')+'</strong><button class="iconbtn" onclick="profileDialog()">Set name</button></div><div class="card"><form')};
 render();
