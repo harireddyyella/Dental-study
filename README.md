@@ -24,7 +24,7 @@ Minimum Android version is 8.0 (API 26). The app bundles its content and needs n
 
 ## GitHub
 
-Upload the contents of this folder to a new GitHub repository. The included Android workflow builds a debug APK on pushes to `main` or when manually started in Actions. Download `dental-study-debug` from the workflow's artifacts. For a public release, build and sign a release APK in Android Studio and attach it to a GitHub Release. Keep signing credentials private.
+Upload the contents of this folder to a GitHub repository. Build a debug APK in Android Studio. For a public release, build and sign a release APK in Android Studio and attach it to a GitHub Release. Keep signing credentials private.
 
 ## Development
 
