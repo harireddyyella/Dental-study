@@ -1,5 +1,12 @@
 const tooth = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="white" d="M24 9C17 5 9 10 9 18c0 7 5 12 6 19 1 6 5 5 7-4 1-6 3-6 5 0 2 9 6 10 7 4 1-7 6-12 6-19C40 10 31 5 24 9Z"/></svg>';
 const paths={
+ agent:'<path d="M20 12a8 8 0 0 1-8 8H4l1.7-4.3A8 8 0 1 1 20 12Z"/><path d="m12 7 1.2 3.6L17 12l-3.8 1.3L12 17l-1.3-3.7L7 12l3.7-1.4Z"/>',
+ mic:'<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
+ camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/>',
+ gallery:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m3 18 5-4 3 2 5-6 5 5"/>',
+ audio:'<path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/>',
+ emergency:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+ timer:'<circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 6V2m0 12 4-4"/>',
  home:'<path d="M3 10 12 3l9 7v10h-6v-7H9v7H3z"/>',
  plan:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 4h4m-4 3h8"/>',
  learn:'<path d="M3 5c4-1 7 0 9 2 2-2 5-3 9-2v14c-4-1-7 0-9 2-2-2-5-3-9-2zM12 7v14"/>',
@@ -17,25 +24,27 @@ function save(){try{localStorage.setItem("dentalStudy",JSON.stringify(state))}ca
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function dateKey(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let day=dateKey(),page="home",learnTab="anatomy",subject=0,cardIndex=0,flipped=false,quizIndex=0,quizSet=[],answer=null,caseIndex=0,caseAnswer=null,part=0,syllabusOpen={};
-const subjects=()=>SUBJECTS.map((s,i)=>({...s,i})).filter(s=>s.year===state.year);
+const subjects=()=>[...new Set(subjectIds[state.year])].map(i=>({...SUBJECTS[i],i}));
+const yearQuestion=q=>subjectIds[state.year].includes(q[0]);
 const today=()=>state.plans[day]||[];
 const duration=slots=>slots.filter(s=>s.type==="Study").reduce((a,s)=>a+Number(s.minutes),0);
 const completed=slots=>duration(slots.filter(s=>s.done));
 const head=(k,t,d)=>'<div class="pagehead"><div class="eyebrow">'+k+'</div><h1>'+t+'</h1><p class="muted">'+d+'</p></div>';
-function go(p){page=p;closeModal();if(p==="quiz"&&!quizSet.length)startQuiz();render();window.scrollTo(0,0)}
+function go(p){if(page!==p)window.Study?.stopReading();page=p;closeModal();if(p==="quiz"&&!quizSet.length)startQuiz();render();window.scrollTo(0,0)}
 function render(){
  document.getElementById("brandmark").innerHTML=tooth;
- let profileBadge=document.getElementById("profileBadge");if(!profileBadge){profileBadge=document.createElement("button");profileBadge.id="profileBadge";profileBadge.className="profileBadge";let header=document.querySelector("header");header.insertBefore(profileBadge,header.firstChild)}profileBadge.innerHTML='<span class="profileAvatar">'+(state.profileName?esc(state.profileName.charAt(0).toUpperCase()):'D')+'</span><span><strong>'+(state.profileName?esc(state.profileName):'Add profile')+'</strong><small>BDS Year '+state.year+'</small></span>';profileBadge.onclick=profileDialog;
+ let profileBadge=document.getElementById("profileBadge");if(!profileBadge){profileBadge=document.createElement("button");profileBadge.id="profileBadge";profileBadge.className="profileBadge";let header=document.querySelector("header");header.insertBefore(profileBadge,header.firstChild)}profileBadge.innerHTML='<span class="profileAvatar">'+(state.profileName?esc(state.profileName.charAt(0).toUpperCase()):'D')+'</span><span><strong>'+(state.profileName?esc(state.profileName):'Add profile')+'</strong><small>BDS Year '+state.year+'</small></span>';profileBadge.onclick=profileDialog;profileBadge.ariaLabel="Edit student profile";
  document.getElementById("yearButton").textContent="BDS Year "+state.year+" ▾";
- const names=[["home","Home"],["plan","Timetable"],["learn","Learn"],["quiz","Practice"],["stats","Progress"]];
+ const names=[["home","Home"],["plan","Plan"],["learn","Learn"],["quiz","Practice"],["agent","Agent"],["stats","Progress"]];
  document.getElementById("nav").innerHTML=names.map(([k,n])=>'<button class="'+(page===k?'active':'')+'" onclick="go(\''+k+'\')">'+icon(k)+n+'</button>').join("");
- document.getElementById("main").innerHTML=({home:homePage,plan:planPage,learn:learnPage,quiz:quizPage,stats:statsPage,reminders:remindersPage}[page]||homePage)();
+ document.getElementById("main").innerHTML=({home:homePage,plan:planPage,learn:learnPage,quiz:quizPage,stats:statsPage,reminders:remindersPage,agent:agentPage,urgent:urgentPage,exam:examPage}[page]||homePage)();
+ if(page==="agent")scrollChat();
 }
 function homePage(){
  let slots=state.plans[dateKey()]||[],done=completed(slots),pct=Math.min(100,Math.round(done/state.target*100));
  if(!state.profileName) state.profileName='';
- return '<section class="hero"><div class="copy"><div class="eyebrow">BDS STUDY COMPANION</div><h1>Study with<br>precision.</h1><p>Your daily dental learning hub.</p><button class="primary" onclick="day=dateKey();go(\'plan\')">Open timetable →</button></div><div class="heroArt">'+art+'</div></section>'+
- '<div class="sectionHead"><div><div class="eyebrow">TODAY</div><h2>Study target</h2></div><button class="iconbtn" onclick="day=dateKey();go(\'plan\')">View plan</button></div>'+
+ return quickTools()+'<section class="hero"><div class="copy"><div class="eyebrow">BDS STUDY COMPANION</div><h1>Study with<br>precision.</h1><p>Your daily dental learning hub.</p><button class="primary" onclick="day=dateKey();go(\'plan\')">Open timetable →</button></div><div class="heroArt">'+art+'</div></section>'+
+ agentLink()+'<div class="sectionHead"><div><div class="eyebrow">TODAY</div><h2>Study target</h2></div><button class="iconbtn" onclick="day=dateKey();go(\'plan\')">View plan</button></div>'+
  '<div class="card"><div class="row"><strong>'+done+' / '+state.target+' min</strong><span class="tag">'+pct+'%</span></div><div class="track" style="margin:12px 0"><div class="fill" style="width:'+pct+'%"></div></div><div class="muted">'+(slots.length?'Study time completed today.':'Set your daily target and create study blocks.')+'</div></div>'+
  '<div class="sectionHead"><div><div class="eyebrow">LEARNING TOOLS</div><h2>Explore</h2></div></div><div class="grid">'+
  [['tooth','Anatomy','Explore tooth structures','anatomy'],['cards','Flashcards','Recall key concepts','cards'],['learn','BDS notes','Year-wise subjects','notes'],['quiz','Case practice','Concept questions','cases']].map(([i,t,d,k])=>'<button class="card tile" onclick="openLearn(\''+k+'\')"><span class="tileIcon">'+icon(i)+'</span><h3>'+t+'</h3><p class="muted">'+d+'</p></button>').join("")+'</div>';
@@ -43,7 +52,7 @@ function homePage(){
 function modal(content){document.getElementById("overlay").innerHTML='<div class="modalbg" onclick="if(event.target===this)closeModal()"><section class="card modal" role="dialog" aria-modal="true">'+content+'</section></div>'}
 function closeModal(){document.getElementById("overlay").innerHTML=""}
 function profileDialog(){modal('<h2>Your profile</h2><p class="muted">Save a name for personalised study reminders.</p><form onsubmit="saveProfile(event)"><label class="field">Profile name<input name="name" maxlength="40" value="'+esc(state.profileName||'Ishu')+'" placeholder="Example: Ishu"></label><div style="margin-top:15px"><button class="primary">Save profile</button> <button type="button" class="secondary" onclick="closeModal()">Cancel</button></div></form>')}
-function saveProfile(e){e.preventDefault();state.profileName=String(new FormData(e.target).get('name')).trim();save();closeModal();render()}
+function saveProfile(e){e.preventDefault();state.profileName=String(new FormData(e.target).get('name')).trim();if(state.reminders?.some(r=>r.hour>=0))addFourReminders();save();closeModal();render()}
 function yearDialog(){modal('<h2>Choose BDS year</h2><div class="stack">'+[1,2,3,4].map(y=>'<button class="option" onclick="setYear('+y+')">BDS Year '+y+(state.year===y?' · Selected':'')+'</button>').join('')+'<button class="secondary" onclick="closeModal()">Cancel</button></div>')}
 function setYear(y){state.year=y;subject=subjects()[0].i;cardIndex=0;save();render();closeModal()}
 function planPage(){
@@ -52,48 +61,64 @@ function planPage(){
  '<div class="card"><div class="formgrid"><label class="field">Date<input type="date" value="'+day+'" onchange="day=this.value||dateKey();render()"></label><label class="field">Daily study target (min)<input type="number" min="15" max="720" step="5" value="'+state.target+'" onchange="setTarget(this.value)"></label></div><div class="divider"></div><div class="row"><strong>'+done+' / '+state.target+' min done</strong><span class="tag">'+pct+'%</span></div><div class="track" style="margin:10px 0"><div class="fill" style="width:'+pct+'%"></div></div><div class="muted">'+total+' study minutes scheduled · '+Math.max(0,state.target-total)+' min still to plan</div></div>'+
  '<div class="sectionHead"><h2>Study blocks</h2><div><button class="secondary" onclick="go(\'reminders\')">Reminders</button> <button class="primary" onclick="slotDialog()">+ Add block</button></div></div>'+
  '<div class="stack">'+(slots.length?slots.map((s,i)=>'<div class="card slot '+(s.done?'done':'')+'"><input type="checkbox" aria-label="Complete block" '+(s.done?'checked':'')+' onchange="toggleSlot('+i+')"><div class="details"><span class="tag">'+esc(s.type)+'</span><h3 style="margin-top:5px">'+esc(s.name)+'</h3><div class="muted">'+esc(s.time)+' · '+s.minutes+' min</div></div><button class="iconbtn" onclick="slotDialog('+i+')">Edit</button></div>').join(''):'<div class="card empty">No blocks yet. Add one or generate a starter timetable.</div>')+'</div>'+
- '<div class="sectionHead"><button class="secondary" onclick="generateDialog()">Generate starter plan</button></div>';
+ '<div class="actions planActions"><button class="primary" onclick="planWithAgent(day)">Plan with ChatGPT</button><button class="secondary" onclick="generateDialog()">Starter plan</button><button class="secondary" onclick="pastePlan()">Paste a plan</button></div>';
 }
 function setTarget(v){state.target=Math.max(15,Math.min(720,Math.round(Number(v)||120)));save();render()}
-function remindersPage(){let rs=state.reminders||[];return head("STAY ON TRACK","Study reminders","Create four daily alerts with names your students recognise.")+ '<div class="card"><form onsubmit="addReminder(event)"><div class="formgrid"><label class="field wide">Reminder name<input name="title" required maxlength="70" placeholder="Example: Hello, dentist · Dental anatomy revision"></label><label class="field">Date<input name="date" type="date" value="'+day+'" required></label><label class="field">Time<input name="time" type="time" value="19:00" required></label></div><button class="primary" style="margin-top:14px" type="submit">Set notification →</button> <button class="secondary" type="button" onclick="addFourReminders()">Add 4 daily reminders</button></form></div><div class="sectionHead"><h2>Your reminders</h2></div><div class="stack">'+(rs.length?rs.map((r,i)=>'<div class="card row"><div><strong>'+esc(r.title)+'</strong><div class="muted">'+new Date(r.when).toLocaleString()+'</div></div><button class="iconbtn" onclick="removeReminder('+i+')">Remove</button></div>').join(''):'<div class="card empty">No reminders yet.</div>')+'</div>'}
-function addReminder(e){e.preventDefault();let f=new FormData(e.target),when=new Date(f.get('date')+'T'+f.get('time')).getTime();if(!Number.isFinite(when)||when<=Date.now()){alert('Choose a future date and time.');return}let r={title:String(f.get('title')).trim(),when};state.reminders=state.reminders||[];state.reminders.push(r);save();if(window.DentalReminders)window.DentalReminders.schedule(r.title,r.when);go('reminders')}
-function addFourReminders(){let name=state.profileName||prompt('Enter the student name for the four reminders:','Ishu');if(!name)return;let d=day, times=[['07:00','morning'],['13:00','afternoon'],['18:00','evening'],['21:00','night']];state.reminders=state.reminders||[];for(const [time,period] of times){let when=new Date(d+'T'+time).getTime();if(when<=Date.now())continue;let r={title:name+", it's "+period+" time to study. Open Dental Study and start learning.",when};state.reminders.push(r);if(window.DentalReminders)window.DentalReminders.schedule(r.title,r.when)}save();render()}
-function removeReminder(i){state.reminders.splice(i,1);save();render()}
+function remindersPage(){let rs=state.reminders||[];return head("STAY ON TRACK","Study reminders","Daily voice alerts at 7 am, 1 pm, 6 pm and 9 pm. Android may delay alerts. Allow notifications and turn up media volume.")+ '<div class="card"><form onsubmit="addReminder(event)"><div class="formgrid"><label class="field wide">Reminder name<input name="title" required maxlength="70" placeholder="Example: Hello, dentist · Dental anatomy revision"></label><label class="field">Date<input name="date" type="date" value="'+day+'" required></label><label class="field">Time<input name="time" type="time" value="19:00" required></label></div><button class="primary" style="margin-top:14px" type="submit">Set notification →</button> <button class="secondary" type="button" onclick="addFourReminders()">Add 4 daily reminders</button></form></div><div class="sectionHead"><h2>Your reminders</h2></div><div class="stack">'+(rs.length?rs.map((r,i)=>'<div class="card row"><div><strong>'+esc(r.title)+'</strong><div class="muted">'+(r.hour>=0?'Every day · '+minuteTime(r.hour*60):new Date(r.when).toLocaleString())+'</div></div><button class="iconbtn" onclick="removeReminder('+i+')">Remove</button></div>').join(''):'<div class="card empty">No reminders yet.</div>')+'</div>'}
+function addReminder(e){
+ e.preventDefault();const f=new FormData(e.target),when=new Date(f.get('date')+'T'+f.get('time')).getTime();
+ const title=String(f.get('title')).trim();
+ if(!title||!Number.isFinite(when)||when<=Date.now()){alert('Enter a name and a future time.');return}
+ state.reminders=state.reminders||[];
+ if(state.reminders.some(r=>r.when===when)){alert('A reminder already exists at that time.');return}
+ state.reminders.push({title,when,hour:-1});save();window.DentalReminders?.schedule(title,when,-1);go('reminders')
+}
+function addFourReminders(){
+ let name=state.profileName||'Dentist';
+ state.reminders=(state.reminders||[]).filter(r=>!(r.hour>=0));
+ for(const [hour,part] of [[7,'morning'],[13,'afternoon'],[18,'evening'],[21,'night']]){
+  let next=new Date();next.setHours(hour,0,0,0);if(next.getTime()<=Date.now())next.setDate(next.getDate()+1);
+  let title=name+", it’s "+part+" study time. Open Dental Study and start learning.";
+  state.reminders.push({title,when:next.getTime(),hour});
+  window.DentalReminders?.schedule(title,next.getTime(),hour);
+ }
+ save();render()
+}
+function removeReminder(i){
+ let r=state.reminders[i];window.DentalReminders?.cancel(r.title,r.when,r.hour??-1);
+ state.reminders.splice(i,1);save();render()
+}
 function toggleSlot(i){today()[i].done=!today()[i].done;save();render()}
 function minuteTime(n){return String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
-function slotDialog(i=-1){
- let s=today()[i]||{name:subjects()[0].name,time:"09:00",minutes:45,type:"Study"};
+function slotDialog(i=-1,chosen=""){
+ let s=today()[i]||{name:chosen||subjects()[0].name,time:"09:00",minutes:45,type:"Study"};
  modal('<h2>'+(i<0?'Add block':'Edit block')+'</h2><form onsubmit="commitSlot(event,'+i+')"><div class="formgrid"><label class="field wide">Subject or activity<input name="name" required maxlength="60" list="subjectList" value="'+esc(s.name)+'"></label><datalist id="subjectList">'+subjects().map(x=>'<option value="'+esc(x.name)+'">').join('')+'</datalist><label class="field">Start time<input name="time" type="time" required value="'+esc(s.time)+'"></label><label class="field">Minutes<input name="minutes" type="number" min="5" max="720" required value="'+s.minutes+'"></label><label class="field wide">Block type<select name="type">'+["Study","Break"].map(t=>'<option '+(s.type===t?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="stack" style="margin-top:16px"><button class="primary" type="submit">Save block</button> <button type="button" class="secondary" onclick="closeModal()">Cancel</button> '+(i>=0?'<button type="button" class="iconbtn" onclick="removeSlot('+i+')">Remove</button>':'')+'</div></form>');
 }
 function commitSlot(e,i){e.preventDefault();let f=new FormData(e.target),s={name:String(f.get("name")).trim(),time:f.get("time"),minutes:Number(f.get("minutes")),type:f.get("type"),done:i>=0?today()[i].done:false};if(!s.name)return;let a=state.plans[day]||[];if(i<0)a.push(s);else a[i]=s;state.plans[day]=a.sort((x,y)=>x.time.localeCompare(y.time));save();closeModal();render()}
 function removeSlot(i){today().splice(i,1);save();closeModal();render()}
 function generateDialog(){modal('<h2>Starter timetable</h2><p class="muted">Create '+state.target+' minutes of study with 10-minute breaks, starting at your chosen time. Existing blocks for this date will be replaced.</p><form onsubmit="generate(event)"><label class="field">Start time<input name="start" type="time" value="09:00" required></label><label class="field" style="margin-top:10px">Study block length<select name="length"><option>25</option><option selected>45</option><option>60</option></select></label><div style="margin-top:15px"><button class="primary">Create plan</button> <button type="button" class="secondary" onclick="closeModal()">Cancel</button></div></form>')}
 function generate(e){e.preventDefault();let f=new FormData(e.target),[h,m]=String(f.get("start")).split(":").map(Number),t=h*60+m,left=state.target,len=Number(f.get("length")),a=[],list=subjects();if(t+left+Math.max(0,Math.ceil(left/len)-1)*10>1440){alert("Choose an earlier start time to fit the plan today.");return}let i=0;while(left>0){let n=Math.min(len,left);a.push({name:list[i%list.length].name,time:minuteTime(t),minutes:n,type:"Study",done:false});t+=n;left-=n;i++;if(left){a.push({name:"Break",time:minuteTime(t),minutes:10,type:"Break",done:false});t+=10}}state.plans[day]=a;save();closeModal();render()}
-function openLearn(t){learnTab=t;go("learn")}
+function openLearn(t){if(t==="coach"){go("agent");return}learnTab=t;go("learn")}
 function toggleSyllabus(y){syllabusOpen[y]=!syllabusOpen[y];render()}
-function subjectDetail(name){let s=SUBJECTS.find(z=>z.name===name);modal('<span class="tag">BDS SUBJECT</span><h2 style="margin-top:10px">'+esc(name)+'</h2><p class="muted">'+esc(s?s.summary:'Use your university outline to organise theory, practical and clinical competencies for this subject.')+'</p><div class="card" style="background:var(--mint)"><strong>Study focus</strong><p class="muted" style="margin:6px 0 0">'+esc(s?s.focus:'Create a subject map, revise lecture notes, practise past questions and record practical competencies.')+'</p></div><div style="margin-top:15px"><button class="primary" onclick="closeModal();day=dateKey();go(\'plan\')">Add to today’s plan →</button> <button class="secondary" onclick="closeModal()">Close</button></div>')}
 function learnPage(){
- let tabs=[["anatomy","Anatomy"],["cards","Flashcards"],["notes","Notes"],["cases","Cases"],["syllabus","Syllabus"],["coach","AI Coach"]];
+ let tabs=[["anatomy","Anatomy"],["cards","Flashcards"],["notes","Notes"],["cases","Cases"],["syllabus","Syllabus"],["coach","Agent"]];
  let out=head("STUDY LIBRARY","Dental learning","Explore core BDS concepts at your own pace.")+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px">'+tabs.map(([k,n])=>'<button class="'+(learnTab===k?'primary':'secondary')+'" onclick="openLearn(\''+k+'\')">'+n+'</button>').join('')+'</div>';
  if(learnTab==="anatomy")return out+'<div class="card"><span class="tag">TOOTH MORPHOLOGY</span><h2 style="margin:10px 0">Tooth cross-section</h2><div class="diagram">'+diagram+'</div><p class="muted small" style="margin-top:10px">Schematic of a single-rooted tooth. Structures are simplified.</p></div><div class="stack" style="margin-top:12px">'+ANATOMY.map(([n,d])=>'<div class="card"><h3>'+n+'</h3><div class="muted">'+d+'</div></div>').join('')+'</div>';
  if(learnTab==="cards"){
-  let list=QUESTIONS.map((q,i)=>({q,i})).filter(x=>SUBJECTS[x.q[0]].year===state.year);
+  let list=QUESTIONS.map((q,i)=>({q,i})).filter(x=>yearQuestion(x.q));
   cardIndex%=list.length;let item=list[cardIndex],q=item.q;
   return out+'<div class="card flash" onclick="flipped=!flipped;render()" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'){flipped=!flipped;render()}"><span class="tag">'+esc(SUBJECTS[q[0]].name)+'</span><h2>'+esc(flipped?q[6]:q[1])+'</h2><span class="muted">Tap to '+(flipped?'see question':'reveal answer')+'</span></div><div class="sectionHead"><button class="secondary" onclick="nextCard(-1)">← Previous</button><span class="muted">'+(cardIndex+1)+' / '+list.length+'</span><button class="primary" onclick="markCard('+item.i+')">Reviewed</button></div><button class="secondary" onclick="nextCard(1)">Next card →</button>';
  }
- if(learnTab==="notes")return out+'<div class="stack">'+subjects().map(s=>'<div class="card"><span class="tag">BDS YEAR '+s.year+'</span><h2 style="margin:8px 0">'+esc(s.name)+'</h2><p class="muted">'+esc(s.summary)+'</p><strong class="small">Revision focus</strong><p class="muted" style="margin:4px 0">'+esc(s.focus)+'</p></div>').join('')+'</div>';
- if(learnTab==="syllabus")return out+'<div class="stack">'+SYLLABUS.map(y=>'<div class="card"><button class="listButton" onclick="toggleSyllabus('+y.year+')"><div><span class="tag">'+(y.year===5?'INTERNSHIP':'BDS YEAR '+y.year)+'</span><h2 style="margin:9px 0 0">'+(y.year===5?'Compulsory Rotatory Internship':'Professional Year '+y.year)+'</h2></div><span class="muted">'+(syllabusOpen[y.year]?'⌃':'⌄')+'</span></button>'+(syllabusOpen[y.year]?'<div class="stack" style="margin-top:16px">'+y.subjects.map(x=>{let s=SUBJECTS.find(z=>z.name.toLowerCase().includes(x.toLowerCase().split(' ')[0])||x.toLowerCase().includes(z.name.toLowerCase().split(' ')[0]));return '<div class="card" style="background:var(--mint)"><strong>'+esc(x)+'</strong><p class="muted" style="margin:6px 0 0">'+esc(s?s.summary:'Review theory, practical and clinical competencies for this subject according to your university plan.')+'</p><div class="small" style="margin-top:6px"><strong>Study focus</strong> '+esc(s?s.focus:'Build notes, past-paper questions and practical revision for this subject.')+'</div></div>'}).join('')+'</div>':'')+'</div>').join('')+'<p class="muted small">This is a study-planning map based on published Indian BDS regulations. Confirm paper names and sequencing with your university.</p></div>';
- if(learnTab==="coach")return coachPage(out);
+ if(learnTab==="notes")return out+'<div class="stack">'+subjects().map(s=>'<div class="card"><span class="tag">BDS YEAR '+state.year+'</span><h2 style="margin:8px 0">'+esc(s.name)+'</h2><p class="muted">'+esc(s.summary)+'</p><strong class="small">Revision focus</strong><p class="muted" style="margin:4px 0">'+esc(s.focus)+'</p></div>').join('')+'</div>';
+ if(learnTab==="syllabus")return out+syllabusPage();
  let c=CASES[caseIndex%CASES.length];return out+'<div class="card stack"><span class="tag">CASE '+(caseIndex+1)+' / '+CASES.length+'</span><h2>'+esc(c.title)+'</h2><p>'+esc(c.story)+'</p><strong>'+esc(c.q)+'</strong>'+c.options.map((o,i)=>'<button class="option '+(caseAnswer!==null?(i===c.answer?'good':i===caseAnswer?'bad':''):'')+'" '+(caseAnswer!==null?'disabled':'')+' onclick="answerCase('+i+')">'+esc(o)+'</button>').join('')+(caseAnswer!==null?'<p class="muted">'+esc(c.why)+'</p><button class="primary" onclick="nextCase()">Next case →</button>':'')+'</div>';
 }
-function coachPage(out){let q=window.dentalCoachPrompt||"";return out+'<div class="card stack"><span class="tag">AI STUDY COACH</span><h2>Ask your study coach</h2><p class="muted">Get a revision plan, viva prompts or a simple explanation. The offline demo gives starter guidance. Connect a secure AI backend later for live answers.</p><form onsubmit="coachAsk(event)"><label class="field">Your question<textarea name="q" rows="4" placeholder="Example: Make a 2-hour viva plan for dental anatomy">'+esc(q)+'</textarea></label><button class="primary" type="submit">Generate guidance →</button></form>'+(q?'<div class="card" style="background:var(--mint)"><strong>Study coach</strong><p class="muted" style="margin:8px 0 0">Start with a 25-minute recall block, draw the relevant diagram from memory, answer five MCQs, then finish with a 10-minute spaced-recall review. Add the block to your timetable so it becomes actionable.</p></div>':'')+'</div><div class="card" style="margin-top:12px"><strong>Secure connection plan</strong><p class="muted" style="margin:7px 0 0">For live AI, add a small authenticated backend that stores the provider key server-side. Never place an AI key inside the Android app.</p></div>'}
-function coachAsk(e){e.preventDefault();window.dentalCoachPrompt=new FormData(e.target).get('q');render()}
-function nextCard(d){let n=QUESTIONS.filter(q=>SUBJECTS[q[0]].year===state.year).length;cardIndex=(cardIndex+d+n)%n;flipped=false;render()}
+function nextCard(d){let n=QUESTIONS.filter(q=>yearQuestion(q)).length;cardIndex=(cardIndex+d+n)%n;flipped=false;render()}
 function markCard(i){if(!state.cards.includes(i))state.cards.push(i);save();nextCard(1)}
 function answerCase(i){if(caseAnswer!==null)return;caseAnswer=i;state.cases.push({index:caseIndex,correct:i===CASES[caseIndex].answer,date:dateKey()});save();render()}
 function nextCase(){caseIndex=(caseIndex+1)%CASES.length;caseAnswer=null;render()}
 function startQuiz(){
- quizSet=QUESTIONS.map((q,i)=>i).filter(i=>SUBJECTS[QUESTIONS[i][0]].year===state.year);
+ quizSet=QUESTIONS.map((q,i)=>i).filter(i=>yearQuestion(QUESTIONS[i]));
  quizIndex=0;answer=null;
 }
 function quizPage(){
@@ -114,8 +139,7 @@ function statsPage(){
  '<div class="sectionHead"><h2>Study days</h2></div><div class="stack">'+(Object.entries(state.plans).filter(([d,a])=>a.length).sort(([a],[b])=>b.localeCompare(a)).map(([d,a])=>'<button class="card listButton" onclick="day=\''+esc(d)+'\';go(\'plan\')"><strong>'+esc(d)+'</strong><span class="muted">'+completed(a)+' min done →</span></button>').join('')||'<div class="card empty">Your planned study days will appear here.</div>')+'</div>';
 }
 const oldSetYear=setYear;
-setYear=function(y){quizSet=[];quizIndex=0;answer=null;flipped=false;oldSetYear(y)};
+setYear=function(y){quizSet=[];quizIndex=0;answer=null;flipped=false;resetAgent();oldSetYear(y)};
 function backToHome(){if(document.getElementById("overlay").innerHTML){closeModal();return true}if(page!=="home"){go("home");return true}return false}
 const baseRemindersPage=remindersPage; remindersPage=function(){return baseRemindersPage().replace('<div class="card"><form','<div class="card row"><strong>'+(state.profileName?'Student: '+esc(state.profileName):'Set your profile name')+'</strong><button class="iconbtn" onclick="profileDialog()">Set name</button></div><div class="card"><form')};
 render();
-document.getElementById("main").addEventListener("click",function(e){let card=e.target.closest(".card");if(!card)return;let strong=card.querySelector(":scope > strong");if(!strong)return;let name=strong.textContent.trim();if(SUBJECTS.some(s=>s.name===name))subjectDetail(name)});

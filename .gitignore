@@ -5,3 +5,10 @@ local.properties
 *.iml
 *.jks
 *.keystore
+.env*
+*.p12
+*.pass
+*.pem
+*.apk
+*.idsig
+DentalStudy-*.zip
