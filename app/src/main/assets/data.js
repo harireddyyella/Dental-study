@@ -19,6 +19,15 @@ const SUBJECTS = [
  {name:"Conservative Dentistry & Endodontics",year:3,summary:"Conservative dentistry focuses on preserving tooth structure. Endodontics concerns the dental pulp and root canal system.",focus:"Review the structure of the pulp chamber."},
  {name:"Paediatric Dentistry",year:4,summary:"Paediatric dentistry concerns oral health in children and adolescents.",focus:"Compare primary and permanent dentitions."}
 ];
+
+// Expanded Indian BDS syllabus map. Colleges can arrange papers differently.
+const SYLLABUS = [
+ {year:1,subjects:["General Human Anatomy, Embryology & Histology","General Human Physiology","Biochemistry, Nutrition & Dietetics","Dental Anatomy, Embryology & Oral Histology","Dental Materials","Preclinical Prosthodontics","Preclinical Conservative Dentistry"]},
+ {year:2,subjects:["General Pathology","Microbiology","General & Dental Pharmacology","Dental Materials","Preclinical Conservative Dentistry","Preclinical Prosthodontics & Crown and Bridge","Oral Pathology & Oral Microbiology"]},
+ {year:3,subjects:["General Medicine","General Surgery","Oral Pathology & Oral Microbiology","Conservative Dentistry & Endodontics","Oral & Maxillofacial Surgery","Orthodontics & Dentofacial Orthopaedics","Paediatric & Preventive Dentistry","Periodontology","Prosthodontics & Crown and Bridge"]},
+ {year:4,subjects:["Prosthodontics, Crown & Bridge and Implantology","Conservative Dentistry & Endodontics","Oral Medicine & Radiology","Oral & Maxillofacial Surgery","Orthodontics & Dentofacial Orthopaedics","Paediatric & Preventive Dentistry","Periodontology","Public Health Dentistry"]},
+ {year:5,subjects:["Compulsory Rotatory Dental Internship","Oral Medicine & Radiology Posting","Oral Surgery Posting","Periodontology Posting","Prosthodontics Posting","Conservative Dentistry Posting","Paediatric Dentistry Posting","Public Health Dentistry and Community Posting"]}
+];
 const QUESTIONS = [
  [0,"Which tissue covers the anatomical crown?","Cementum","Enamel","Pulp","Dentin","Enamel covers the anatomical crown and is the hardest tissue in the body." ,1],
  [0,"Which tooth type typically has a single prominent cusp?","Canine","Incisor","Molar","Premolar","Canines usually have one prominent cusp.",0],
