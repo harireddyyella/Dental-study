@@ -7,6 +7,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
 import androidx.core.app.NotificationCompat;
 
 public final class ReminderReceiver extends BroadcastReceiver {
@@ -25,5 +27,12 @@ public final class ReminderReceiver extends BroadcastReceiver {
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(title))
                 .setContentIntent(pending).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH);
         manager.notify((int) (System.currentTimeMillis() & 0x7fffffff), notification.build());
+        final TextToSpeech[] voice = new TextToSpeech[1];
+        voice[0] = new TextToSpeech(context.getApplicationContext(), status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                voice[0].setLanguage(Locale.getDefault());
+                voice[0].speak(title, TextToSpeech.QUEUE_FLUSH, null, "dental-study-reminder");
+            }
+        });
     }
 }
