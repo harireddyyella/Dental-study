@@ -28,7 +28,7 @@ function render(){
  document.getElementById("yearButton").textContent="BDS Year "+state.year+" ▾";
  const names=[["home","Home"],["plan","Timetable"],["learn","Learn"],["quiz","Practice"],["stats","Progress"]];
  document.getElementById("nav").innerHTML=names.map(([k,n])=>'<button class="'+(page===k?'active':'')+'" onclick="go(\''+k+'\')">'+icon(k)+n+'</button>').join("");
- document.getElementById("main").innerHTML=({home:homePage,plan:planPage,learn:learnPage,quiz:quizPage,stats:statsPage}[page]||homePage)();
+ document.getElementById("main").innerHTML=({home:homePage,plan:planPage,learn:learnPage,quiz:quizPage,stats:statsPage,reminders:remindersPage}[page]||homePage)();
 }
 function homePage(){
  let slots=state.plans[dateKey()]||[],done=completed(slots),pct=Math.min(100,Math.round(done/state.target*100));
@@ -46,11 +46,14 @@ function planPage(){
  let slots=today(),total=duration(slots),done=completed(slots),pct=Math.min(100,Math.round(done/state.target*100));
  return head("DAILY PLANNER","Study timetable","Plan focused study blocks and breaks for your BDS day.")+
  '<div class="card"><div class="formgrid"><label class="field">Date<input type="date" value="'+day+'" onchange="day=this.value||dateKey();render()"></label><label class="field">Daily study target (min)<input type="number" min="15" max="720" step="5" value="'+state.target+'" onchange="setTarget(this.value)"></label></div><div class="divider"></div><div class="row"><strong>'+done+' / '+state.target+' min done</strong><span class="tag">'+pct+'%</span></div><div class="track" style="margin:10px 0"><div class="fill" style="width:'+pct+'%"></div></div><div class="muted">'+total+' study minutes scheduled · '+Math.max(0,state.target-total)+' min still to plan</div></div>'+
- '<div class="sectionHead"><h2>Study blocks</h2><button class="primary" onclick="slotDialog()">+ Add block</button></div>'+
+ '<div class="sectionHead"><h2>Study blocks</h2><div><button class="secondary" onclick="go(\'reminders\')">Reminders</button> <button class="primary" onclick="slotDialog()">+ Add block</button></div></div>'+
  '<div class="stack">'+(slots.length?slots.map((s,i)=>'<div class="card slot '+(s.done?'done':'')+'"><input type="checkbox" aria-label="Complete block" '+(s.done?'checked':'')+' onchange="toggleSlot('+i+')"><div class="details"><span class="tag">'+esc(s.type)+'</span><h3 style="margin-top:5px">'+esc(s.name)+'</h3><div class="muted">'+esc(s.time)+' · '+s.minutes+' min</div></div><button class="iconbtn" onclick="slotDialog('+i+')">Edit</button></div>').join(''):'<div class="card empty">No blocks yet. Add one or generate a starter timetable.</div>')+'</div>'+
  '<div class="sectionHead"><button class="secondary" onclick="generateDialog()">Generate starter plan</button></div>';
 }
 function setTarget(v){state.target=Math.max(15,Math.min(720,Math.round(Number(v)||120)));save();render()}
+function remindersPage(){let rs=state.reminders||[];return head("STAY ON TRACK","Study reminders","Create alerts with names your students recognise.")+ '<div class="card"><form onsubmit="addReminder(event)"><div class="formgrid"><label class="field wide">Reminder name<input name="title" required maxlength="70" placeholder="Example: Hello, dentist · Dental anatomy revision"></label><label class="field">Date<input name="date" type="date" value="'+day+'" required></label><label class="field">Time<input name="time" type="time" value="19:00" required></label></div><button class="primary" style="margin-top:14px" type="submit">Set notification →</button></form></div><div class="sectionHead"><h2>Your reminders</h2></div><div class="stack">'+(rs.length?rs.map((r,i)=>'<div class="card row"><div><strong>'+esc(r.title)+'</strong><div class="muted">'+new Date(r.when).toLocaleString()+'</div></div><button class="iconbtn" onclick="removeReminder('+i+')">Remove</button></div>').join(''):'<div class="card empty">No reminders yet.</div>')+'</div>'}
+function addReminder(e){e.preventDefault();let f=new FormData(e.target),when=new Date(f.get('date')+'T'+f.get('time')).getTime();if(!Number.isFinite(when)||when<=Date.now()){alert('Choose a future date and time.');return}let r={title:String(f.get('title')).trim(),when};state.reminders=state.reminders||[];state.reminders.push(r);save();if(window.DentalReminders)window.DentalReminders.schedule(r.title,r.when);go('reminders')}
+function removeReminder(i){state.reminders.splice(i,1);save();render()}
 function toggleSlot(i){today()[i].done=!today()[i].done;save();render()}
 function minuteTime(n){return String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function slotDialog(i=-1){

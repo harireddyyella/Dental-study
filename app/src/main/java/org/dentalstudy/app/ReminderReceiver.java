@@ -1,0 +1,29 @@
+package org.dentalstudy.app;
+
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import androidx.core.app.NotificationCompat;
+
+public final class ReminderReceiver extends BroadcastReceiver {
+    private static final String CHANNEL = "study_reminders";
+    @Override public void onReceive(Context context, Intent intent) {
+        String title = intent.getStringExtra("title");
+        if (title == null || title.trim().isEmpty()) title = "Dental Study reminder";
+        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(new NotificationChannel(CHANNEL, "Study reminders", NotificationManager.IMPORTANCE_HIGH));
+        Intent open = new Intent(context, MainActivity.class);
+        PendingIntent pending = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL)
+                .setSmallIcon(org.dentalstudy.app.R.drawable.tooth)
+                .setContentTitle("Dental Study")
+                .setContentText(title)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(title))
+                .setContentIntent(pending).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH);
+        manager.notify((int) (System.currentTimeMillis() & 0x7fffffff), notification.build());
+    }
+}
