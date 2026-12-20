@@ -23,6 +23,9 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         studyView = new WebView(this);
+        // Some emulator GPU drivers can corrupt CSS/SVG layers in WebView. Software
+        // compositing keeps the tooth illustration and splash animation stable.
+        studyView.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         studyView.getSettings().setJavaScriptEnabled(true);
         studyView.getSettings().setDomStorageEnabled(true);
         studyView.addJavascriptInterface(new ReminderBridge(), "DentalReminders");
