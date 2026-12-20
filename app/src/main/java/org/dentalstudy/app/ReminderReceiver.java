@@ -16,8 +16,8 @@ import androidx.core.app.NotificationCompat;
 public final class ReminderReceiver extends BroadcastReceiver {
     private static final String CHANNEL = "study_reminders";
     @Override public void onReceive(Context context, Intent intent) {
-        String title = intent.getStringExtra("title");
-        if (title == null || title.trim().isEmpty()) title = "Dental Study reminder";
+        String incomingTitle = intent.getStringExtra("title");
+        final String title = (incomingTitle == null || incomingTitle.trim().isEmpty()) ? "Dental Study reminder" : incomingTitle;
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(CHANNEL, "Study reminders", NotificationManager.IMPORTANCE_HIGH);
